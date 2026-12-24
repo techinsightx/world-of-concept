@@ -1,15 +1,15 @@
 /* eslint-disable */
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import PaymentButton from "@/components/PaymentButton";
 import Link from "next/link";
 import DynamicBackground from "@/components/DynamicBackground";
 import SiteFooter from "@/components/SiteFooter";
 import { 
-  ArrowLeft, ShieldCheck, CreditCard, Lock, 
-  CheckCircle2, AlertTriangle, BookOpen 
+  ArrowLeft, ShieldCheck, Lock, 
+  CheckCircle2, BookOpen 
 } from "lucide-react";
 
 // Injected Keyframes for Dual Waves (Same as Home/Dashboard for consistency)
@@ -34,7 +34,7 @@ const PAYMENT_STYLES = `
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  mix-blend-mode: screen; /* Glows over dark bg */
+  mix-blend-mode: screen;
   opacity: 0.4;
 }
 
@@ -69,20 +69,25 @@ const PAYMENT_STYLES = `
   z-index: 10;
 }
 
-/* Matte Text Utilities */
 .text-matte-primary {
-  color: #f8fafc; /* slate-50 */
+  color: #f8fafc;
   text-shadow: 0 2px 10px rgba(0,0,0,0.3);
 }
 .text-matte-secondary {
-  color: #cbd5e1; /* slate-300 */
+  color: #cbd5e1;
+}
+.text-matte-muted {
+  color: #94a3b8;
 }
 `;
 
 // Static BG Images for this page
 const PAYMENT_BG_IMAGES = ["/gallery2.jpg", "/gallery5.jpg", "/gallery8.jpg"];
 
-export default function TestPaymentPage() {
+// ==============================
+// INNER COMPONENT (uses useSearchParams)
+// ==============================
+function PaymentContent() {
   const searchParams = useSearchParams();
   const [mounted, setMounted] = useState(false);
 
@@ -92,13 +97,9 @@ export default function TestPaymentPage() {
   
   // Parse Price safely
   const parsedPrice = useMemo(() => {
-    // Remove non-numeric characters except decimal point
-    const cleanNumber = parseFloat(rawPriceStr.replace(/[^0-9.-]+/g,""));
+    const cleanNumber = parseFloat(rawPriceStr.replace(/[^0-9.-]+/g, ""));
     return isNaN(cleanNumber) ? 499 : Math.abs(cleanNumber);
   }, [rawPriceStr]);
-
-  // Determine if it's a specific known course for better display or generic
-  const isSpecificCourse = !rawCourseName.includes("General");
 
   useEffect(() => {
     setMounted(true);
@@ -107,7 +108,7 @@ export default function TestPaymentPage() {
   if (!mounted) {
     return (
       <div className="min-h-[100dvh] bg-slate-950 flex items-center justify-center">
-        <div className="animate-pulse text-slate-400">Loading Secure Checkout...</div>
+        <div className="animate-pulse text-slate-400 font-medium">Loading Secure Checkout...</div>
       </div>
     );
   }
@@ -216,7 +217,7 @@ export default function TestPaymentPage() {
               {/* Payment Button Component */}
               <div className="pt-2">
                 <PaymentButton 
-                  courseId={`dynamic_${Date.now()}`} // Unique ID for each session
+                  courseId={`dynamic_${Date.now()}`}
                   courseTitle={rawCourseName} 
                   amountInRupees={parsedPrice} 
                 />
@@ -229,29 +230,38 @@ export default function TestPaymentPage() {
               </div>
             </div>
 
-            {/* Optional: Show Test Cards ONLY if in Development Mode (Optional Logic) */}
-            {/* Uncomment below if you want to keep the hint visible during testing phase */}
-            {/*
-            <div className="px-6 sm:px-8 pb-6 sm:pb-8">
-              <div className="bg-amber-500/5 border border-amber-500/10 rounded-xl p-4 backdrop-blur-sm">
-                <div className="flex items-start gap-3">
-                  <AlertTriangle className="w-5 h-5 text-amber-400 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <h3 className="text-amber-200 font-bold text-xs sm:text-sm mb-1">Developer Note</h3>
-                    <p className="text-amber-100/70 text-[10px] sm:text-xs leading-relaxed">
-                      If you are testing with Razorpay Test Keys, use card number <strong>4111 1111 1111 1111</strong>.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-            */}
-
           </div>
         </div>
       </main>
 
       <SiteFooter />
     </div>
+  );
+}
+
+// ==============================
+// OUTER WRAPPER WITH SUSPENSE (REQUIRED FIX)
+// ==============================
+export default function TestPaymentPage() {
+  return (
+    <Suspense 
+      fallback={
+        <div className="min-h-[100dvh] bg-slate-950 flex items-center justify-center">
+          <div className="text-center space-y-4">
+            <div className="relative w-16 h-16 mx-auto">
+              <div className="absolute inset-0 bg-blue-500/20 rounded-full animate-ping" />
+              <div className="relative w-16 h-16 bg-slate-900 border border-white/10 rounded-2xl flex items-center justify-center shadow-xl">
+                <ShieldCheck className="w-8 h-8 text-blue-400" />
+              </div>
+            </div>
+            <p className="text-slate-400 font-semibold text-sm tracking-wide">
+              Secure Checkout लोड हो रहा है...
+            </p>
+          </div>
+        </div>
+      }
+    >
+      <PaymentContent />
+    </Suspense>
   );
 }
